@@ -23,11 +23,12 @@ extern "C"
 #include <emu/SoundEmu.h>	// for SndEmu_GetDevDecl()
 #include <emu/cores/2612intf.h>
 #include <emu/cores/ayintf.h>
-#include <emu/cores/gb.h>
+#include <emu/cores/gbintf.h>
 #include <emu/cores/nesintf.h>
 #include <emu/cores/okim6258.h>
 #include <emu/cores/scsp.h>
 #include <emu/cores/c352.h>
+#include <emu/cores/vsu.h>
 
 #include "ini_func.h"
 }
@@ -475,10 +476,14 @@ static void LoadCfg_ChipSection(ChipOptions& opts, const char* chipName)
 		opts.addOpts |=  ReadIniDef_Integer("ChipOpts", tempStr, 1) ? OPT_AY8910_PCM3CH_DETECT : 0x00;
 		break;
 	case DEVID_GB_DMG:
-		sprintf(tempStr, "%s BoostWaveChn", chipName);
-		opts.addOpts |=  ReadIniDef_Integer("ChipOpts", tempStr, 1) ? OPT_GB_DMG_BOOST_WAVECH : 0x00;
+		sprintf(tempStr, "%s LegacyMode", chipName);
+		opts.addOpts |=  ReadIniDef_Integer("ChipOpts", tempStr, 1) ? OPT_GB_DMG_LEGACY_MODE : 0x00;
 		sprintf(tempStr, "%s NoWaveCorrupt", chipName);
-		opts.addOpts |=  ReadIniDef_Integer("ChipOpts", tempStr, 1) ? OPT_GB_DMG_NO_WAVE_CORRUPT : 0x00;
+		opts.addOpts |=  ReadIniDef_Integer("ChipOpts", tempStr, 0) ? OPT_GB_DMG_NO_WAVE_CORRUPT : 0x00;
+		sprintf(tempStr, "%s NoDCOffset", chipName);
+		opts.addOpts |=  ReadIniDef_Integer("ChipOpts", tempStr, 0) ? OPT_GB_DMG_NO_DC_OFFSET : 0x00;
+		sprintf(tempStr, "%s HighpassFilter", chipName);
+		opts.addOpts |=  ReadIniDef_Integer("ChipOpts", tempStr, 1) ? OPT_GB_DMG_HIGHPASS : 0x00;
 		break;
 	case DEVID_NES_APU:
 		sprintf(tempStr, "%s Shared Opts", chipName);
@@ -501,6 +506,10 @@ static void LoadCfg_ChipSection(ChipOptions& opts, const char* chipName)
 	case DEVID_C352:
 		sprintf(tempStr, "%s Disable Rear", chipName);
 		opts.addOpts |= ReadIniDef_Integer("ChipOpts", tempStr, 0) ? OPT_C352_MUTE_REAR : 0x00;
+		break;
+	case DEVID_VBOY_VSU:
+		sprintf(tempStr, "%s WRamWriteWholeOn", chipName);
+		opts.addOpts |= ReadIniDef_Integer("ChipOpts", tempStr, 0) ? OPT_VSU_WRAM_WRT_WHILE_ON : 0x00;
 		break;
 	}	// end switch(chipType) for chip-specific options
 	
@@ -635,10 +644,14 @@ static void SaveCfg_ChipSection(const ChipOptions& opts, const char* chipName)
 		WriteIni_XInteger("ChipOpts", tempStr, !!(opts.addOpts & OPT_AY8910_PCM3CH_DETECT));
 		break;
 	case DEVID_GB_DMG:
-		sprintf(tempStr, "%s BoostWaveChn", chipName);
-		WriteIni_XInteger("ChipOpts", tempStr, !!(opts.addOpts & OPT_GB_DMG_BOOST_WAVECH));
+		sprintf(tempStr, "%s LegacyMode", chipName);
+		WriteIni_XInteger("ChipOpts", tempStr, !!(opts.addOpts & OPT_GB_DMG_LEGACY_MODE));
 		sprintf(tempStr, "%s NoWaveCorrupt", chipName);
 		WriteIni_XInteger("ChipOpts", tempStr, !!(opts.addOpts & OPT_GB_DMG_NO_WAVE_CORRUPT));
+		sprintf(tempStr, "%s NoDCOffset", chipName);
+		WriteIni_XInteger("ChipOpts", tempStr, !!(opts.addOpts & OPT_GB_DMG_NO_DC_OFFSET));
+		sprintf(tempStr, "%s HighpassFilter", chipName);
+		WriteIni_XInteger("ChipOpts", tempStr, !!(opts.addOpts & OPT_GB_DMG_HIGHPASS));
 		break;
 	case DEVID_NES_APU:
 		sprintf(tempStr, "%s Shared Opts", chipName);
@@ -661,6 +674,10 @@ static void SaveCfg_ChipSection(const ChipOptions& opts, const char* chipName)
 	case DEVID_C352:
 		sprintf(tempStr, "%s Disable Rear", chipName);
 		WriteIni_XInteger("ChipOpts", tempStr, !!(opts.addOpts & OPT_C352_MUTE_REAR));
+		break;
+	case DEVID_VBOY_VSU:
+		sprintf(tempStr, "%s WRamWriteWholeOn", chipName);
+		WriteIni_XInteger("ChipOpts", tempStr, !!(opts.addOpts & OPT_VSU_WRAM_WRT_WHILE_ON));
 		break;
 	}	// end switch(chipType) for chip-specific options
 	
