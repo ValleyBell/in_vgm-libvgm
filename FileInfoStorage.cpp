@@ -286,6 +286,8 @@ void FileInfoStorage::GenerateChipList(void)
 			if ((pdi.devCfg->flags & 0x01) && devCnt > 1)
 				devCnt /= 2;	// the T6W28 consists of two "half" chips in VGMs
 		}
+		if (chipName == NULL)
+			chipName = "?";
 		if (devCnt > 1)
 		{
 			char numStr[0x10];
