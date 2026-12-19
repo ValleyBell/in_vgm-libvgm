@@ -86,12 +86,16 @@ std::string TrimWhitespaces(const std::string& text)
 	
 	for (startPos = 0; startPos < text.length(); startPos++)
 	{
-		if (! isspace((unsigned char)text[startPos]))
+		unsigned char c = text[startPos];
+		if (! (c < 0x80 && isspace(c)))
 			break;
 	}
 	for (endPos = text.length(); endPos > startPos; endPos --)
 	{
-		if (! isspace((unsigned char)text[endPos - 1]))
+		unsigned char c = text[endPos - 1];
+		// We must check ASCII codes only, else it may strip off UTF-8 codes that
+		// end with 0xA0 (CP1252 non-breaking space).
+		if (! (c < 0x80 && isspace(c)))
 			break;
 	}
 	return text.substr(startPos, endPos - startPos);
