@@ -18,6 +18,8 @@ public:
 	FileInfoStorage(PlayerA* playerPtr);
 	~FileInfoStorage();
 	PlayerA* GetPlayer(void);
+	bool IsFileSupported(const std::string& fileName, bool forceReload = false);
+	bool IsFileSupported(const std::wstring& fileName, bool forceReload = false);
 	UINT8 LoadSong(const std::string& fileName, bool forceReload = false);
 	UINT8 LoadSong(const std::wstring& fileName, bool forceReload = false);
 	void SetFileName(const std::string& fileName);	// for use with "external" _player
@@ -29,6 +31,7 @@ public:
 	const char* GetTag(const std::string& key) const;
 	const char* GetTag(const std::vector<std::string>& keys) const;
 private:
+	UINT8 IsFileSupportedCommon(void);
 	UINT8 LoadSongCommon(void);
 	void GenerateChipList(void);
 	void EnumerateTags(void);
@@ -41,6 +44,8 @@ public:
 	PlayerA* _player;		// either point to external PlayerA (-> playing file) or _myPlr (-> file scanning)
 	PlayerA _myPlr;
 	DATA_LOADER* _dLoad;
+	UINT8 _lastLoadResult;
+	bool _didFullLoad;
 	
 	// file info
 	struct SongInfo

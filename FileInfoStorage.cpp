@@ -26,17 +26,9 @@ extern PluginConfig pluginCfg;
 FileInfoStorage::FileInfoStorage(PlayerA* playerPtr)
 {
 	if (playerPtr != NULL)
-	{
 		_player = playerPtr;
-	}
 	else
-	{
-		_myPlr.RegisterPlayerEngine(new VGMPlayer);
-		_myPlr.RegisterPlayerEngine(new S98Player);
-		_myPlr.RegisterPlayerEngine(new DROPlayer);
-		_myPlr.RegisterPlayerEngine(new GYMPlayer);
 		_player = &_myPlr;
-	}
 	_dLoad = NULL;
 	return;
 }
@@ -106,30 +98,94 @@ void FileInfoStorage::SetFileName(const std::wstring& fileName)
 	return;
 }
 
-UINT8 FileInfoStorage::LoadSong(const std::string& fileName, bool forceReload)
+bool FileInfoStorage::IsFileSupported(const std::string& fileName, bool forceReload)
 {
 	if (! forceReload && fileName == _fileNameA)
 	{
 		// TODO: check file timestamp
-		return 0x00;
+		return (_lastLoadResult == 0x00);
 	}
 	
 	SetFileName(fileName);
 	_dLoad = FileLoader_Init(fileName.c_str());
-	return LoadSongCommon();
+	_lastLoadResult = IsFileSupportedCommon();
+	_didFullLoad = false;
+	return (_lastLoadResult == 0x00);
 }
 
-UINT8 FileInfoStorage::LoadSong(const std::wstring& fileName, bool forceReload)
+bool FileInfoStorage::IsFileSupported(const std::wstring& fileName, bool forceReload)
 {
 	if (! forceReload && fileName == _fileNameW)
 	{
 		// TODO: check file timestamp
-		return 0x00;
+		return (_lastLoadResult == 0x00);
 	}
 	
 	SetFileName(fileName);
 	_dLoad = FileLoader_InitW(fileName.c_str());
-	return LoadSongCommon();
+	_lastLoadResult = IsFileSupportedCommon();
+	_didFullLoad = false;
+	return (_lastLoadResult == 0x00);
+}
+
+UINT8 FileInfoStorage::LoadSong(const std::string& fileName, bool forceReload)
+{
+	if (! forceReload && fileName == _fileNameA && _didFullLoad)
+	{
+		// TODO: check file timestamp
+		return _lastLoadResult;
+	}
+	
+	SetFileName(fileName);
+	_dLoad = FileLoader_Init(fileName.c_str());
+	_lastLoadResult = LoadSongCommon();
+	_didFullLoad = true;
+	return _lastLoadResult;
+}
+
+UINT8 FileInfoStorage::LoadSong(const std::wstring& fileName, bool forceReload)
+{
+	if (! forceReload && fileName == _fileNameW && _didFullLoad)
+	{
+		// TODO: check file timestamp
+		return _lastLoadResult;
+	}
+	
+	SetFileName(fileName);
+	_dLoad = FileLoader_InitW(fileName.c_str());
+	_lastLoadResult = LoadSongCommon();
+	_didFullLoad = true;
+	return _lastLoadResult;
+}
+
+UINT8 FileInfoStorage::IsFileSupportedCommon(void)
+{
+	const std::vector<PlayerBase*> scanPEngs =_player->GetRegisteredPlayers();
+	size_t curEng;
+	UINT8 retVal;
+	
+	DataLoader_SetPreloadBytes(_dLoad, 0x100);
+	retVal = DataLoader_Load(_dLoad);
+	if (retVal)
+	{
+		DataLoader_CancelLoading(_dLoad);
+		DataLoader_Deinit(_dLoad);	_dLoad = NULL;
+		return 0xFF;	// file not found
+	}
+
+	for (curEng = 0; curEng < scanPEngs.size(); curEng ++)
+	{
+		retVal = scanPEngs[curEng]->CanLoadFile(_dLoad);
+		if (! retVal)
+		{
+			DataLoader_CancelLoading(_dLoad);
+			DataLoader_Deinit(_dLoad);	_dLoad = NULL;
+			return 0x00;	// success
+		}
+	}
+	DataLoader_CancelLoading(_dLoad);
+	DataLoader_Deinit(_dLoad);	_dLoad = NULL;
+	return 0xFE;	// file invalid or not supported
 }
 
 UINT8 FileInfoStorage::LoadSongCommon(void)

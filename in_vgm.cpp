@@ -96,12 +96,12 @@ static void GenerateFileExtList(void);
 static void Init(void);
 static void Deinit(void);
 
-static int IsOurFile(const in_char* fn);
+static int IsOurFile(const in_char* fileName);
 
 static inline UINT32 MulDivRound(UINT64 Number, UINT64 Numerator, UINT64 Denominator);
 static inline UINT32 MSec2Samples(UINT32 val, const PlayerA& player);
 static void PreparePlayback(void);
-static int Play(const in_char* FileName);
+static int Play(const in_char* fileName);
 static void Pause(void);
 static void Unpause(void);
 static int IsPaused(void);
@@ -366,6 +366,19 @@ static void GenerateFileExtList(void)
 	return;
 }
 
+static void SetupPlayerEngines(PlayerA* plr)
+{
+	if (pluginCfg.genOpts.fileTypes.vgm)
+		plr->RegisterPlayerEngine(new VGMPlayer);
+	if (pluginCfg.genOpts.fileTypes.s98)
+		plr->RegisterPlayerEngine(new S98Player);
+	if (pluginCfg.genOpts.fileTypes.dro)
+		plr->RegisterPlayerEngine(new DROPlayer);
+	if (pluginCfg.genOpts.fileTypes.gym)
+		plr->RegisterPlayerEngine(new GYMPlayer);
+	return;
+}
+
 static void Init(void)
 {
 	//AllocConsole();
@@ -409,18 +422,17 @@ static void Init(void)
 	GenerateFileExtList();
 	WmpMod.FileExtensions = &wmpFileExtList[0];
 	
-	mainPlayer.RegisterPlayerEngine(new VGMPlayer);
-	mainPlayer.RegisterPlayerEngine(new S98Player);
-	mainPlayer.RegisterPlayerEngine(new DROPlayer);
-	mainPlayer.RegisterPlayerEngine(new GYMPlayer);
+	fisMain = new FileInfoStorage(&mainPlayer);
+	SetupPlayerEngines(&mainPlayer);
 	mainPlayer.SetEventCallback(FilePlayCallback, NULL);
 	mainPlayer.SetFileReqCallback(PlayerFileReqCallback, NULL);
-	fisMain = new FileInfoStorage(&mainPlayer);
 	
 	fisScan = new FileInfoStorage(NULL);
 	PlayerA* fileScanPlayer = fisScan->GetPlayer();
+	SetupPlayerEngines(fileScanPlayer);
 	
 	fisFileInfo = new FileInfoStorage(NULL);
+	SetupPlayerEngines(fisFileInfo->GetPlayer());
 	
 	InitFileInfoDialog(fisFileInfo);
 	// Let's just assume that Winamp doesn't call GetFileInfo() and GetExtendedFileInfo() in parallel
@@ -468,11 +480,12 @@ static void Deinit(void)
 	return;
 }
 
-static int IsOurFile(const in_char* fn)
+static int IsOurFile(const in_char* fileName)
 {
-	// used for detecting URL streams - currently unused.
+	// originally intended for detecting URL streams, but is also called for local files
 	// return ! strncmp(fn, "http://",7); to detect HTTP streams, etc
-	return 0;
+	// return 1 = supported, 0 = invalid/not supported
+	return fisScan->IsFileSupported(fileName) ? 1 : 0;
 } 
 
 
