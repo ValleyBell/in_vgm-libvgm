@@ -15,7 +15,7 @@
 
 #endif
 
-#define VGMPLAY_VER_STR	"0.52.0"
+#define VGMPLAY_VER_STR	"0.52.1"
 #define VGM_VER_STR		"1.72"
 #define INVGM_VERSION		VGMPLAY_VER_STR VER_EXTRA
 #define INVGM_TITLE			"VGM Input Plugin v" INVGM_VERSION
